@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!--
+  Desktop 2FA asks polkit for this action before it reads the vault key from
+  the keyring ("When opening the app: Login password"). auth_self (not
+  auth_self_keep): the password or fingerprint is asked every time. This is
+  a lock on the app, not encryption.
+-->
+<policyconfig>
+  <vendor>Desktop 2FA</vendor>
+  <icon_name>local.desktop2fa.Desktop2FA</icon_name>
+  <action id="local.desktop2fa.app.unlock">
+    <description>Open Desktop 2FA</description>
+    <message>Authenticate to open your two-factor codes or show an account's secret</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

@@ -1,0 +1,7 @@
+{"services":[
+ {"name":"GitHub","secret":"JBSWY3DPEHPK3PXP","otp":{"account":"octocat@example.com","issuer":"GitHub","digits":6,"period":30,"algorithm":"SHA1","tokenType":"TOTP"}},
+ {"name":"Dropbox","secret":"NBSWY3DPO5XXE3DEEBQW4ZDTOZQXGZLS","otp":{"account":"files@example.com","issuer":"Dropbox","digits":6,"period":30,"algorithm":"SHA1","tokenType":"TOTP"}},
+ {"name":"AWS","secret":"ONSWG4TFOQQGC3TEEBZWK3LFORUGS3TH","otp":{"account":"root@acme","issuer":"AWS","digits":6,"period":30,"algorithm":"SHA1","tokenType":"TOTP"}},
+ {"name":"Proton","secret":"OBZG65DPNYQG2YLJNQQHIZLTOQQGC3LF","otp":{"account":"me@proton.me","issuer":"Proton","digits":6,"period":30,"algorithm":"SHA256","tokenType":"TOTP"}},
+ {"name":"Discord","secret":"MRUXGY3POJSCA5DFON2CAYLDMNXXK3TU","otp":{"account":"player#1234","issuer":"Discord","digits":6,"period":30,"algorithm":"SHA1","tokenType":"TOTP"}}
+],"groups":[],"updatedAt":1700000000000,"schemaVersion":4,"appVersionCode":5000000,"appVersionName":"5.0.0","appOrigin":"android"}

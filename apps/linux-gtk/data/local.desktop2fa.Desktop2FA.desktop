@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop 2FA
+GenericName=Authenticator
+Comment=Two-factor codes (TOTP/HOTP) in an encrypted vault
+Exec=desktop2fa
+Icon=local.desktop2fa.Desktop2FA
+Terminal=false
+Categories=Utility;Security;GTK;
+Keywords=2FA;TOTP;HOTP;OTP;authenticator;two-factor;
+StartupNotify=true
+SingleMainWindow=true
+DBusActivatable=false

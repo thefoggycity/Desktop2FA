@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/vault-core", "crates/vault-ffi", "crates/vault-cli"]
+members = ["crates/vault-core", "crates/vault-ffi", "crates/vault-cli", "apps/linux-gtk"]
 
 [workspace.package]
 version = "0.1.0"

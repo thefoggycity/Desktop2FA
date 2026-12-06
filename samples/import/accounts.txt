@@ -1,0 +1,4 @@
+otpauth://totp/GitHub:octocat@example.com?secret=JBSWY3DPEHPK3PXP&issuer=GitHub
+otpauth://totp/Cloudflare:ops@example.com?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Cloudflare&algorithm=SHA256&digits=8&period=60
+otpauth://hotp/Bank:checking?secret=MFRGGZDFMZTWQ2LKNNWG23TPOBYXE43U&issuer=Bank&counter=7
+otpauth://totp/Steam:gamer42?secret=KRSXG5CTMVRXEZLUKN2XAZLSKNSWG4TF&issuer=Steam&encoder=steam

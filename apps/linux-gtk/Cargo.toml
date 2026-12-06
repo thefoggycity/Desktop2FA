@@ -1,0 +1,24 @@
+[package]
+name = "desktop2fa-gtk"
+description = "Desktop 2FA for Linux (GTK4 + libadwaita shell)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "desktop2fa"
+path = "src/main.rs"
+
+[dependencies]
+vault-ffi.workspace = true
+zeroize.workspace = true
+gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_6"] }
+secret-service = { version = "6", features = ["crypto-rust"] }
+ksni = { version = "0.3", default-features = false, features = ["blocking", "async-io"] }
+async-channel = "2"
+qrcode = { version = "0.14", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"

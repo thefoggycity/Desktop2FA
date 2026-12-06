@@ -3,8 +3,9 @@
 A native desktop TOTP/HOTP authenticator. The vault format, crypto, OTP
 generation, QR decoding and importers live in a shared Rust core; each
 platform gets a thin native shell. The macOS shell (SwiftUI/AppKit, menu bar
-quick panel + management window) is implemented; Windows and Linux shells are
-not yet.
+quick panel + management window) and the Linux shell (GTK4 + libadwaita, built
+and tested on Ubuntu 26.04 / GNOME) are implemented; the Windows shell is not
+yet.
 
 ## Layout
 
@@ -14,6 +15,10 @@ crates/
                      2FAS import, QR decoding
   vault-ffi/         UniFFI surface: VaultEngine + the PlatformSecurity callback interface
   vault-cli/         `d2fa`, a headless DEV/TEST CLI (stores the key in a plaintext file!)
+apps/linux-gtk/      GTK4 + libadwaita app (Cargo workspace member; uses vault-ffi's VaultEngine
+                     directly as a Rust crate, no FFI layer)
+  src/security/      Secret Service keystore, polkit gate, concealed clipboard
+  data/              desktop entry, polkit policy, icons
 apps/macos-swift/    SwiftPM package (no .xcodeproj)
   Package.swift
   Sources/Desktop2FAKit/   Keychain + Touch ID adapter, concealed pasteboard, view model,
@@ -26,6 +31,7 @@ scripts/
   build-macos-ffi.sh       Rust static lib + Swift bindings -> apps/macos-swift/Generated
   build-macos-app.sh       full build -> build/Desktop 2FA.app (signed)
   setup-signing.sh         one-time: self-signed code-signing identity in its own keychain
+  build-linux-deb.sh       release build -> build/desktop2fa_<version>_<arch>.deb
   macos/make-icon.swift    renders the app icon
 ```
 
@@ -175,9 +181,108 @@ refuses to run without `D2FA_DEBUG_FAKE_AUTH`, an explicit test vault dir and a
 - The `d2fa` CLI is for development only (plaintext key file; it reports its
   keystore as readable by any of your processes and warns accordingly).
 
+## Build and run (Linux)
+
+Requirements: Rust, `pkg-config`, `libgtk-4-dev` (>= 4.14) and
+`libadwaita-1-dev` (>= 1.6) (Ubuntu 24.10+ / Debian 13+). At run time: a
+Secret Service (GNOME Keyring), polkit, xdg-desktop-portal, and for the
+top-bar icon a StatusNotifierItem host (Ubuntu's AppIndicator extension).
+
+```sh
+sudo apt install build-essential pkg-config libgtk-4-dev libadwaita-1-dev
+scripts/build-linux-deb.sh                 # -> build/desktop2fa_0.1.0_amd64.deb
+sudo apt install ./build/desktop2fa_0.1.0_amd64.deb
+```
+
+The package installs `/usr/bin/desktop2fa`, the desktop entry, icons and the
+polkit policy `/usr/share/polkit-1/actions/local.desktop2fa.Desktop2FA.policy`.
+Without that policy (e.g. `cargo run`), "Login password" is greyed out and the
+app password is preselected.
+
+**Codes in the top-bar menu** (like the macOS menu bar list): open the
+Desktop 2FA icon's menu to see every account with its current code and seconds
+left, updated live; click an entry to copy the code. GNOME only lets the
+focused app write the Wayland clipboard, so a copy from the menu goes through
+Xwayland (no focus rule there; Mutter mirrors the X11 clipboard into the
+Wayland one). Without Xwayland, the click opens the main window instead. Accounts are
+only published in the menu for 30 s after it's opened; after that it offers
+just "Open Desktop 2FA". (The top bar shows labels as plain text, so codes
+can't be bold or monospace.)
+
+The app lives in the top bar while the window is closed (unless Settings ›
+"Quit when the window is closed" is on, or there is no tray host). Settings ›
+"Start at login" adds an XDG autostart entry that starts it hidden
+(`--background`). Launching it again brings the window back.
+
+Development against a throwaway vault and keyring attribute (runs as a
+separate instance, with a banner):
+
+```sh
+cargo run -p desktop2fa-gtk -- --vault-dir /tmp/d2fa-dev --keystore-service local.desktop2fa.dev
+# or D2FA_VAULT_DIR=... D2FA_KEYSTORE_SERVICE=...
+```
+
+Default vault: `~/.local/share/desktop2fa/vault.d2fa` (folder mode 0700).
+
+Tests:
+
+```sh
+cargo test -p desktop2fa-gtk
+D2FA_TEST_SECRET_SERVICE=1 cargo test -p desktop2fa-gtk security   # uses your real keyring
+```
+
+The keyring tests store, read and delete items under a random
+`local.desktop2fa.test.<n>` service attribute only. Debug builds have a
+snapshot tour that drives the real UI and saves PNGs, best run in a headless
+compositor (it uses passphrase-only mode, so no keyring or polkit):
+
+```sh
+weston --backend=headless --socket=d2fa-test --idle-time=0 &
+WAYLAND_DISPLAY=d2fa-test target/debug/desktop2fa --vault-dir /tmp/d2fa-tour --debug-snapshot /tmp/d2fa-shots
+```
+
+## Security model (Linux)
+
+Same vault, unlock modes and engine-enforced rules as on macOS (the shared
+engine decides; see above). What differs:
+
+- **Keystore: Secret Service** (GNOME Keyring), one item per vault in the
+  default collection, attributes `service = local.desktop2fa.app.vault-key`,
+  `account = <vault id>`. While the login keyring is unlocked, **any program
+  running as you can read it without a prompt** (`KeystoreIsolation::UserSession`),
+  so the app shows a warning under "Use system keyring". This is weaker than
+  the macOS keychain, which ties the item to the app build.
+- **"Login password" = polkit.** Before reading the key the app asks polkit
+  for `local.desktop2fa.app.unlock` (`auth_self`, never cached), which shows
+  the desktop's authentication dialog; with fprintd enrolled and enabled in
+  PAM it accepts a fingerprint ("Fingerprint or login password"). Like Touch
+  ID on macOS it is a **lock on the app, not encryption**: software running
+  as you can read the keyring item directly.
+- **Locking**: manual (Ctrl+L), idle auto-lock, and (setting "Lock when the
+  screen locks") on `org.gnome.ScreenSaver` / `org.freedesktop.ScreenSaver`
+  ActiveChanged, logind `PrepareForSleep` and the session's `Lock` signal.
+  Locking also closes all dialogs.
+- **Clipboard**: copied codes carry `x-kde-passwordManagerHint: secret`
+  (clipboard managers that honour it don't keep them) and are cleared after
+  the configured delay if still ours. Copies from the top-bar menu go through
+  Xwayland (see above); quitting the app always drops the clipboard.
+- **Screen QR scan** goes through the xdg-desktop-portal Screenshot portal
+  (interactive: the desktop asks what to capture). The image file the portal
+  writes is deleted right after decoding.
+- **Not signed**; install it from your own build.
+
+### Linux: not yet verified
+
+- The real polkit dialog and fingerprint path (needs the .deb installed and a
+  person at the keyboard), and the keyring's own unlock prompt when the login
+  keyring is locked.
+- Start at login and the screenshot portal on a real GNOME session. (Verified
+  on GNOME 26.04 Wayland: the top-bar icon, the live code menu, copying from
+  it through Xwayland, and that copy's auto-clear.)
+- Desktops other than GNOME on Ubuntu 26.04 (KDE, X11 sessions, older GTK).
+
 ## Not implemented
 
-- Windows shell (Windows Hello / Credential Manager) and Linux shell
-  (libsecret / polkit). The `PlatformSecurity` trait in `crates/vault-ffi` is
-  the integration point.
+- Windows shell (Windows Hello / Credential Manager). The `PlatformSecurity`
+  trait in `crates/vault-ffi` is the integration point.
 - Universal (x86_64) macOS binary unless that Rust target is installed.
