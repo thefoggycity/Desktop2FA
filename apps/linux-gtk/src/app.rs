@@ -179,13 +179,20 @@ impl App {
                     TrayCommand::Copy(id, token) => {
                         if crate::security::clipboard::can_copy_now() {
                             app.copy_code_quietly(&id);
+                            crate::xwayland::end_launch_feedback(token.as_deref());
                         } else {
                             app.show_window_with_token(token);
                         }
                     }
                     TrayCommand::Unlock(token) | TrayCommand::Open(token) => app.show_window_with_token(token),
-                    TrayCommand::Lock => app.lock(),
-                    TrayCommand::Quit => app.quit(),
+                    TrayCommand::Lock(token) => {
+                        app.lock();
+                        crate::xwayland::end_launch_feedback(token.as_deref());
+                    }
+                    TrayCommand::Quit(token) => {
+                        crate::xwayland::end_launch_feedback(token.as_deref());
+                        app.quit();
+                    }
                 }
             }
         });

@@ -33,8 +33,8 @@ pub enum TrayCommand {
     Copy(String, Option<String>),
     Unlock(Option<String>),
     Open(Option<String>),
-    Lock,
-    Quit,
+    Lock(Option<String>),
+    Quit(Option<String>),
 }
 
 pub struct Indicator {
@@ -148,12 +148,12 @@ impl ksni::Tray for Indicator {
             StandardItem {
                 label: "Lock".into(),
                 enabled: status == VaultStatus::Unlocked,
-                activate: Box::new(|t: &mut Self| t.send(TrayCommand::Lock)),
+                activate: Box::new(|t: &mut Self| t.send(TrayCommand::Lock(token()))),
                 ..Default::default()
             }
             .into(),
         );
-        items.push(item("Quit", |t: &mut Self| t.send(TrayCommand::Quit)));
+        items.push(item("Quit", |t: &mut Self| t.send(TrayCommand::Quit(token()))));
         items
     }
 }

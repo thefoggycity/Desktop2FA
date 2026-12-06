@@ -14,6 +14,7 @@ mod settings;
 mod text;
 mod tray;
 mod window;
+mod xwayland;
 
 use std::cell::RefCell;
 use std::rc::Rc;

@@ -25,34 +25,16 @@ thread_local! {
     /// The clipboard and provider we last used (to clear only our own content).
     static OURS: RefCell<Option<Ours>> =
         const { RefCell::new(None) };
-    /// Xwayland display, opened on first need (`None` inside: unavailable).
-    static X11: RefCell<Option<Option<gdk::Display>>> = const { RefCell::new(None) };
 }
 
 fn app_has_focus() -> bool {
     gtk::Window::list_toplevels().into_iter().filter_map(|w| w.downcast::<gtk::Window>().ok()).any(|w| w.is_active())
 }
 
-fn default_is_wayland() -> bool {
-    gdk::Display::default().is_some_and(|d| d.type_().name().contains("Wayland"))
-}
-
-fn x11_display() -> Option<gdk::Display> {
-    X11.with(|x| {
-        x.borrow_mut()
-            .get_or_insert_with(|| {
-                let name = std::env::var("DISPLAY").ok().filter(|d| !d.is_empty())?;
-                let d = gdk::DisplayManager::get().open_display(Some(&name))?;
-                d.type_().name().contains("X11").then_some(d)
-            })
-            .clone()
-    })
-}
-
 /// The clipboard a copy should go to right now.
 fn clipboard() -> Option<gdk::Clipboard> {
-    if default_is_wayland() && !app_has_focus() {
-        if let Some(x) = x11_display() {
+    if crate::xwayland::default_is_wayland() && !app_has_focus() {
+        if let Some(x) = crate::xwayland::display() {
             return Some(x.clipboard());
         }
     }
@@ -62,7 +44,7 @@ fn clipboard() -> Option<gdk::Clipboard> {
 /// Whether a copy would reach the system clipboard now (false: Wayland, no
 /// focused window of ours and no Xwayland).
 pub fn can_copy_now() -> bool {
-    !default_is_wayland() || app_has_focus() || x11_display().is_some()
+    !crate::xwayland::default_is_wayland() || app_has_focus() || crate::xwayland::display().is_some()
 }
 
 /// Put `text` on the clipboard, marked secret; clear after `clear_after_secs` (0 = never).
