@@ -1,0 +1,18 @@
+/target/
+**/target/
+.build/
+*.app
+.DS_Store
+# Generated FFI artifacts (scripts/build-macos-ffi.sh)
+/apps/macos-swift/Generated/
+*.xcframework
+# CLI dev vaults / insecure dev keys
+*.d2fa
+*.d2fa.bak
+*.d2fa.tmp.*
+*.devkey
+# macOS app bundle output (scripts/build-macos-app.sh)
+/build/
+# ...except the pre-NO_PROMPT compatibility fixtures (test-only keys, no real secrets)
+!/crates/vault-core/tests/fixtures/*.d2fa
+!/crates/vault-core/tests/fixtures/*.devkey

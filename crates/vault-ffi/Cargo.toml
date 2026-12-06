@@ -1,0 +1,29 @@
+[package]
+name = "vault-ffi"
+description = "UniFFI bindings for the Desktop 2FA vault core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "vault_ffi"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+default = []
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+vault-core.workspace = true
+thiserror.workspace = true
+zeroize.workspace = true
+uniffi = "0.33"
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,33 @@
+[package]
+name = "vault-core"
+description = "Desktop 2FA vault core: OTP, otpauth parsing, encrypted vault format, import/backup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+zeroize.workspace = true
+chacha20poly1305 = "0.10"
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+hkdf = "0.12"
+hmac = "0.12"
+sha1 = "0.10"
+sha2 = "0.10"
+aes-gcm = "0.10"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+subtle = "2.6"
+getrandom = "0.3"
+data-encoding = "2.6"
+percent-encoding = "2.3"
+serde = { version = "1", features = ["derive"] }
+serde_bytes = "0.11"
+serde_json = "1"
+ciborium = "0.2"
+prost = "0.14"
+rqrr = "0.11"
+
+[dev-dependencies]
+tempfile = "3"
+qrcode = { version = "0.15", default-features = false }

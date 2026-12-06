@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = ["crates/vault-core", "crates/vault-ffi", "crates/vault-cli"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+vault-core = { path = "crates/vault-core" }
+vault-ffi = { path = "crates/vault-ffi", default-features = false }
+thiserror = "2"
+zeroize = { version = "1.8", features = ["derive"] }
+
+# Argon2id (64 MiB) and PBKDF2 are painfully slow unoptimised; keep debug builds
+# and `cargo test` usable by optimising dependencies even in the dev profile.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
